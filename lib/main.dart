@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 //state hocche kono akta obostha jar poriborton korte para jay.
 //setState akta lifecycle method jeta diye build method ta ke rebuild kora jay.
@@ -27,8 +28,64 @@ class _MyAppState extends State<MyApp> {
   @override
   //context, buildcontext - shob bap dada der data ta pass kore and hold kore
   Widget build(BuildContext context) {
-    return CounterControllerInheritedWidget(
-      counterController: CounterController(),
+    // return CounterControllerInheritedWidget(
+    //   counterController: CounterController(),
+    //   child: MaterialApp(
+    //     title: 'Flutter Demo',
+    //     theme: ThemeData(
+    //       colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    //     ),
+    //     home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    //   ),
+    // );
+    //provider implementation (provider akta information ke tar nicher level e provide korte pare,data propagate korte pare.inherited widget use kore kora hoy,boilerplate code likhte hoy na)
+    // return Provider(
+    //   create: (ctx) => CounterController(),
+    //   // counterController: CounterController(),
+    //   child: MaterialApp(
+    //     title: 'Flutter Demo',
+    //     theme: ThemeData(
+    //       colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    //     ),
+    //     home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    //   ),
+    // );
+    //Provider dile error dicchilo as it needs to know eta kon type er provider,eijonno diye dilam changenotifier type er provider
+    // return ChangeNotifierProvider(
+    //   create: (ctx) => CounterController(),
+    //   // counterController: CounterController(),
+    //   child: MaterialApp(
+    //     title: 'Flutter Demo',
+    //     theme: ThemeData(
+    //       colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    //     ),
+    //     home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    //   ),
+    // );
+
+    //multiple controller thakle ebhabe multiple provider diye wrap kora lagbe to use.
+    // return ChangeNotifierProvider(
+    //   create: (ctx) => CounterController(),
+    //   // counterController: CounterController(),
+    //   child: ChangeNotifierProvider(create: (ctx) => ABCController(),
+    //   child: MaterialApp(
+    //     title: 'Flutter Demo',
+    //     theme: ThemeData(
+    //       colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    //     ),
+    //     home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    //   ),
+    //   ),
+
+    // );
+
+    //but we don't do that, rather we use multiprovider widget and pass the providers as lists like below-
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CounterController()),
+        ChangeNotifierProvider(create: (_) => ABCController()),
+      ],
       child: MaterialApp(
         title: 'Flutter Demo',
         theme: ThemeData(
@@ -48,8 +105,13 @@ class MyHomePage extends StatelessWidget {
   //local state
   @override
   Widget build(BuildContext context) {
+    // final counterController =
+    //     CounterControllerInheritedWidget.of(context).counterController;
     final counterController =
-        CounterControllerInheritedWidget.of(context).counterController;
+        context
+            .read<
+              CounterController
+            >(); //provider theke read korar jonno, Provider.of(context).counterController diyeo read kora jaito
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -60,17 +122,27 @@ class MyHomePage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text('You have pushed the button this many times:'),
-            ListenableBuilder(
-              //dependent tai dependedOnInheritedWidgetOfExactType use kortesi.
-              listenable: counterController,
-              builder: (context, child) {
+            // ListenableBuilder(
+            //   //dependent tai dependedOnInheritedWidgetOfExactType use kortesi.
+            //   listenable: counterController,
+            //   builder: (context, child) {
+            //     return Text(
+            //       '${counterController.counter}',
+            //       style: Theme.of(context).textTheme.headlineMedium,
+            //     );
+            //   },
+            // ),
+
+            //provider use korle litenablebuilder er jaygay consumer use korte pari as it's consuming information
+            Consumer<CounterController>(
+              builder: (context, controller, child) {
                 return Text(
-                  '${counterController.counter}',
+                  '${controller.counter}',
                   style: Theme.of(context).textTheme.headlineMedium,
                 );
               },
             ),
-
+            //consumer er moddhe child thakte pare, ekhetre jei part ta change hobe take builder er moddhe rekhe baki widget hierarchy ta ke child er moddhe rekhe child ta ke niche define kore dibo, ekhetre shei child ta r rebuild hobe na.
             TextButton(
               onPressed: () {
                 Navigator.push(
@@ -97,8 +169,9 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final counterController =
-        CounterControllerInheritedWidget.of(context).counterController;
+    // final counterController =
+    //     CounterControllerInheritedWidget.of(context).counterController;
+    final counterController = context.read<CounterController>();
     return Scaffold(
       appBar: AppBar(title: Text('Settings')),
       body: Center(
@@ -107,9 +180,14 @@ class SettingsScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             //deeepest widget wrap korbo, jototuku rebuild korte hobe, not everything is needed
-            ListenableBuilder(
-              listenable: counterController,
-              builder: (context, child) {
+            // ListenableBuilder(
+            //   listenable: counterController,
+            //   builder: (context, child) {
+            //     return Text('Counter: ${counterController.counter}');
+            //   },
+            // ),
+            Consumer<CounterController>(
+              builder: (context, _, child) {
                 return Text('Counter: ${counterController.counter}');
               },
             ),
@@ -135,28 +213,37 @@ class CounterController extends ChangeNotifier {
   }
 }
 
-class CounterControllerInheritedWidget extends InheritedWidget {
-  final CounterController counterController;
+class ABCController extends ChangeNotifier {
+  int counter =
+      0; //state holder but shobhai ke jananor khomota nai, changenotifier has that superpower to notify everyone.
 
-  const CounterControllerInheritedWidget({
-    super.key,
-    required super.child,
-    required this.counterController,
-  });
-
-  @override
-  bool updateShouldNotify(covariant InheritedWidget oldWidget) {
-    return true;
-  }
-
-  //amra theme.of(context). - ekhaneo erokom akta inheritedWidget of use hocche.ekhaner of o akta inehrited widget.
-  static CounterControllerInheritedWidget of(BuildContext context) {
-    return context
-        .dependOnInheritedWidgetOfExactType<
-          CounterControllerInheritedWidget
-        >()!;
+  void increment() {
+    counter++;
+    notifyListeners();
   }
 }
+// class CounterControllerInheritedWidget extends InheritedWidget {
+//   final CounterController counterController;
+
+//   const CounterControllerInheritedWidget({
+//     super.key,
+//     required super.child,
+//     required this.counterController,
+//   });
+
+//   @override
+//   bool updateShouldNotify(covariant InheritedWidget oldWidget) {
+//     return true;
+//   }
+
+//   //amra theme.of(context). - ekhaneo erokom akta inheritedWidget of use hocche.ekhaner of o akta inehrited widget.
+//   static CounterControllerInheritedWidget of(BuildContext context) {
+//     return context
+//         .dependOnInheritedWidgetOfExactType<
+//           CounterControllerInheritedWidget
+//         >()!;
+//   }
+// }
 
 //seperation of concern - state concern ta ke alada korsi
 
