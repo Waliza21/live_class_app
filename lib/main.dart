@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:live_class_app/todo_list_controller.dart';
+import 'package:live_class_app/todo_list_screen.dart';
 import 'package:provider/provider.dart';
 
 //state hocche kono akta obostha jar poriborton korte para jay.
@@ -85,13 +87,15 @@ class _MyAppState extends State<MyApp> {
       providers: [
         ChangeNotifierProvider(create: (_) => CounterController()),
         ChangeNotifierProvider(create: (_) => ABCController()),
+        ChangeNotifierProvider(create: (_) => TodoListController()),
       ],
       child: MaterialApp(
         title: 'Flutter Demo',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         ),
-        home: const MyHomePage(title: 'Flutter Demo Home Page'),
+        // home: const MyHomePage(title: 'Flutter Demo Home Page'),
+        home: const TodoListScreen(),
       ),
     );
   }
@@ -133,7 +137,7 @@ class MyHomePage extends StatelessWidget {
             //   },
             // ),
 
-            //provider use korle litenablebuilder er jaygay consumer use korte pari as it's consuming information
+            //provider use korle listenablebuilder er jaygay consumer use korte pari as it's consuming information
             Consumer<CounterController>(
               builder: (context, controller, child) {
                 return Text(
